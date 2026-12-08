@@ -98,7 +98,7 @@ export default function AdminStudio({
   const isConnected = adminData.bot.connectionState === 'connected';
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col lg:flex-row">
+    <div className="min-h-[100dvh] bg-[#09090B] text-zinc-100 flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-[#121318] border-r border-zinc-800 shrink-0">
         <div className="h-16 px-6 flex items-center justify-between border-b border-zinc-800">

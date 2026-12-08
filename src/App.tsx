@@ -142,7 +142,7 @@ export default function App() {
     );
   } else if (!adminToken || !adminData) {
     viewContent = (
-      <div className="min-h-screen bg-[#09090B] text-zinc-100 flex items-center justify-center p-4 bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(37,99,235,0.14),transparent)]">
+      <div className="min-h-[100dvh] bg-[#09090B] text-zinc-100 flex items-center justify-center p-4 bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(37,99,235,0.14),transparent)]">
         <div className="w-full max-w-md bg-[#121318] border border-zinc-800/90 rounded-2xl p-6 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.45)] space-y-6">
           <div className="flex items-center justify-between gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
@@ -179,7 +179,7 @@ export default function App() {
                 value={passcodeInput}
                 onChange={(e) => setPasscodeInput(e.target.value)}
                 placeholder="Digite a senha do ADM"
-                className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#09090B] border border-zinc-800 rounded-xl text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-colors"
+                className="w-full px-3.5 py-2.5 text-base sm:text-sm font-mono bg-[#09090B] border border-zinc-800 rounded-xl text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-colors"
               />
             </div>
 

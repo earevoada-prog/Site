@@ -201,9 +201,9 @@ export function PublicHome({
   }
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(37,99,235,0.14),transparent)]">
+    <div className="min-h-[100dvh] bg-[#09090B] text-zinc-100 flex flex-col bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(37,99,235,0.14),transparent)]">
       {/* Minimal Top Bar: Brand + ADM Gear only */}
-      <header className="h-16 px-5 sm:px-8 flex items-center justify-between max-w-5xl w-full mx-auto">
+      <header className="h-14 sm:h-16 px-5 sm:px-8 flex items-center justify-between max-w-5xl w-full mx-auto shrink-0">
         <span className="font-display text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0">
           {publicState.botName || 'Neitan Studio'}
         </span>
@@ -220,7 +220,7 @@ export function PublicHome({
       </header>
 
       {/* Centered Single-Focus Dark Creator */}
-      <main className="flex-1 flex items-center justify-center px-4 pb-16 pt-4">
+      <main className="flex-1 flex items-center justify-center px-4 py-3 sm:py-6">
         <div className="w-full max-w-lg space-y-6">
           <div className="text-center space-y-2">
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white text-balance">
@@ -266,7 +266,7 @@ export function PublicHome({
                     }
                   }}
                   placeholder="Cole o link aqui..."
-                  className="flex-1 min-w-0 py-2 text-sm bg-transparent text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+                  className="flex-1 min-w-0 py-2 text-base sm:text-sm bg-transparent text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
                 />
                 <div className="flex items-center gap-1 shrink-0">
                   {url && (
@@ -384,7 +384,7 @@ export function PublicHome({
         </div>
       </main>
 
-      <footer className="py-4 px-5 text-center">
+      <footer className="py-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center shrink-0">
         <p className="text-[11px] text-zinc-500 tracking-wide">
           © {new Date().getFullYear()} {publicState.botName || 'Neitan Studio'} · Todos os direitos reservados
         </p>
