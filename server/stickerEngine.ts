@@ -311,19 +311,21 @@ function buildSquareFilter(
   framing: StickerFraming,
   fps: number | null,
   preserveAlpha = false,
-  innerSize = 512
+  innerSize = 512,
+  denoise = false
 ): string {
   const safeInner = Math.max(320, Math.min(512, Math.round(innerSize / 2) * 2));
+  const denoiseFilter = denoise ? ',hqdn3d=1.4:1.4:3:3' : '';
 
   let base: string;
   if (framing === 'contain') {
-    base = `scale=${safeInner}:${safeInner}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1,format=rgba,pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000`;
+    base = `scale=${safeInner}:${safeInner}:force_original_aspect_ratio=decrease:flags=lanczos${denoiseFilter},setsar=1,format=rgba,pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000`;
   } else if (safeInner < 512) {
     const outFmt = preserveAlpha ? 'rgba' : 'yuv420p';
-    base = `crop=min(iw\\,ih):min(iw\\,ih),scale=${safeInner}:${safeInner}:flags=lanczos,scale=512:512:flags=bilinear,setsar=1,format=${outFmt}`;
+    base = `crop=min(iw\\,ih):min(iw\\,ih),scale=${safeInner}:${safeInner}:flags=lanczos${denoiseFilter},scale=512:512:flags=bicubic,setsar=1,format=${outFmt}`;
   } else {
     const outFmt = preserveAlpha ? 'rgba' : 'yuv420p';
-    base = `crop=min(iw\\,ih):min(iw\\,ih),scale=512:512:flags=lanczos,setsar=1,format=${outFmt}`;
+    base = `crop=min(iw\\,ih):min(iw\\,ih),scale=512:512:flags=lanczos${denoiseFilter},setsar=1,format=${outFmt}`;
   }
 
   return fps ? `fps=${fps},${base}` : base;
@@ -423,11 +425,11 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
       }
 
       const targetMaxBytes = Math.max(80, opts.optimization.targetMaxKb || 490) * 1024;
-      const maxAllowedDuration = Math.min(10, Math.max(2, opts.optimization.maxDurationSec || 6));
+      const maxAllowedDuration = 10;
       const clampedDuration = probe.isAnimated
         ? probe.durationSec > 0
           ? Math.min(Math.max(probe.durationSec, 1), maxAllowedDuration)
-          : Math.min(maxAllowedDuration, 6)
+          : maxAllowedDuration
         : 0;
 
       const jobId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -486,7 +488,7 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
               '0:v:0',
               ...(needsTrim ? ['-t', pass.duration.toFixed(2)] : []),
               '-vf',
-              buildSquareFilter(opts.framing, pass.fps, false, pass.innerSize),
+              buildSquareFilter(opts.framing, pass.fps, false, pass.innerSize, true),
               '-an',
               '-sn',
               '-dn',
@@ -495,7 +497,7 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
               '-loop',
               '0',
               '-preset',
-              'photo',
+              'picture',
               '-compression_level',
               String(pass.compressionLevel),
               '-q:v',
@@ -511,7 +513,7 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
               '-map',
               '0:v:0',
               '-vf',
-              buildSquareFilter(opts.framing, pass.fps, true, pass.innerSize),
+              buildSquareFilter(opts.framing, pass.fps, true, pass.innerSize, false),
               '-an',
               '-sn',
               '-dn',
@@ -520,7 +522,7 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
               '-frames:v',
               '1',
               '-preset',
-              'photo',
+              'picture',
               '-compression_level',
               String(pass.compressionLevel),
               '-q:v',
@@ -590,24 +592,23 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
           return { webp, audio };
         };
 
-        const baseFps = Math.min(20, Math.max(8, opts.optimization.fps || 12));
+        const baseFps = Math.min(20, Math.max(8, opts.optimization.fps || 10));
         const pass0Fps =
-          clampedDuration > 7
+          clampedDuration > 5.5
             ? Math.min(10, baseFps)
-            : clampedDuration > 4.5
-              ? Math.min(12, baseFps)
-              : Math.min(14, Math.max(baseFps, 12));
-        const initialQuality = clampedDuration > 7 ? 32 : clampedDuration > 4.5 ? 38 : 48;
+            : Math.min(12, Math.max(baseFps, 10));
+        const initialQuality = clampedDuration > 5.5 ? 52 : 60;
         const passes: EncodePass[] = probe.isAnimated
           ? [
               { fps: pass0Fps, quality: initialQuality, duration: clampedDuration, compressionLevel: 2, innerSize: 512 },
-              { fps: Math.min(11, pass0Fps), quality: 32, duration: Math.min(clampedDuration, 5.5), compressionLevel: 2, innerSize: 512 },
-              { fps: 10, quality: 28, duration: Math.min(clampedDuration, 5.5), compressionLevel: 3, innerSize: 416 },
-              { fps: 10, quality: 22, duration: Math.min(clampedDuration, 4.5), compressionLevel: 3, innerSize: 384 },
+              { fps: Math.min(10, pass0Fps), quality: 42, duration: clampedDuration, compressionLevel: 3, innerSize: 512 },
+              { fps: 9, quality: 46, duration: clampedDuration, compressionLevel: 3, innerSize: 448 },
+              { fps: 8, quality: 44, duration: clampedDuration, compressionLevel: 3, innerSize: 384 },
+              { fps: 8, quality: 34, duration: clampedDuration, compressionLevel: 3, innerSize: 352 },
             ]
           : [
-              { fps: null, quality: 82, duration: 0, compressionLevel: 2, innerSize: 512 },
-              { fps: null, quality: 60, duration: 0, compressionLevel: 3, innerSize: 512 },
+              { fps: null, quality: 90, duration: 0, compressionLevel: 3, innerSize: 512 },
+              { fps: null, quality: 72, duration: 0, compressionLevel: 3, innerSize: 512 },
             ];
 
         const firstPass = await encodeWebpPass(passes[0], opts.withAudio);
@@ -624,8 +625,8 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
           const ratio = rawWebp.length / Math.max(1, targetMaxBytes);
           let startIdx = 1;
           if (probe.isAnimated) {
-            if (ratio > 3.2) startIdx = 3;
-            else if (ratio > 1.8) startIdx = 2;
+            if (ratio > 1.7) startIdx = 3;
+            else if (ratio > 1.24) startIdx = 2;
           }
           for (let i = startIdx; i < passes.length; i++) {
             throwIfAborted(signal);

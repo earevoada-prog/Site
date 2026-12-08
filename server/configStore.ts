@@ -101,9 +101,9 @@ export const DEFAULT_CONFIG: BotConfig = {
     activate: ['ativar', 'grupo'],
   },
   optimization: {
-    maxDurationSec: 6,
+    maxDurationSec: 10,
     targetMaxKb: 490,
-    fps: 12,
+    fps: 10,
     audioBitrateKbps: 32,
     maxConcurrentJobs: 1,
     maxQueueSize: 15,
@@ -243,12 +243,9 @@ export class ConfigStore {
       optimization: (() => {
         const isLegacyDefault =
           !parsed.customized ||
-          (Number(rawOpt.fps) === 7 &&
-            Number(rawOpt.maxDurationSec) === 10 &&
-            Number(rawOpt.audioBitrateKbps) === 24);
-        const effDuration = isLegacyDefault
-          ? DEFAULT_CONFIG.optimization.maxDurationSec
-          : Number(rawOpt.maxDurationSec) || DEFAULT_CONFIG.optimization.maxDurationSec;
+          Number(rawOpt.fps) === 7 ||
+          (Number(rawOpt.maxDurationSec) === 6 && Number(rawOpt.fps) === 12) ||
+          (Number(rawOpt.maxDurationSec) === 6 && Number(rawOpt.fps) === 14);
         const effFps = isLegacyDefault
           ? DEFAULT_CONFIG.optimization.fps
           : Number(rawOpt.fps) || DEFAULT_CONFIG.optimization.fps;
@@ -257,7 +254,7 @@ export class ConfigStore {
           : Number(rawOpt.audioBitrateKbps) || DEFAULT_CONFIG.optimization.audioBitrateKbps;
 
         return {
-          maxDurationSec: Math.min(10, Math.max(2, effDuration)),
+          maxDurationSec: 10,
           targetMaxKb: Math.min(
             495,
             Math.max(150, Number(rawOpt.targetMaxKb) || DEFAULT_CONFIG.optimization.targetMaxKb)
@@ -430,10 +427,7 @@ export class ConfigStore {
       customized: true,
     };
 
-    merged.optimization.maxDurationSec = Math.max(
-      2,
-      Math.min(10, Number(merged.optimization.maxDurationSec) || 10)
-    );
+    merged.optimization.maxDurationSec = 10;
     merged.optimization.targetMaxKb = Math.max(
       150,
       Math.min(495, Number(merged.optimization.targetMaxKb) || 490)

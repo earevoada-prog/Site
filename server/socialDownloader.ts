@@ -771,7 +771,7 @@ async function resolveTikTok(
     targetUrl = await expandSocialRedirects(url, 'tiktok', externalSignal);
   }
 
-  const endpoint = `https://www.tikwm.com/api/?url=${encodeURIComponent(targetUrl.toString())}`;
+  const endpoint = `https://www.tikwm.com/api/?url=${encodeURIComponent(targetUrl.toString())}&hd=1`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     throwIfAborted(externalSignal);
@@ -786,13 +786,20 @@ async function resolveTikTok(
           play?: string;
           wmplay?: string;
           hdplay?: string;
+          hd_size?: number;
           images?: string[];
           title?: string;
         };
       };
 
       if (data.code === 0 && data.data) {
-        const candidates = [data.data.play, data.data.hdplay, data.data.wmplay].filter(
+        const useHdFirst =
+          Boolean(data.data.hdplay) &&
+          (!data.data.hd_size || data.data.hd_size <= 25 * 1024 * 1024);
+        const rawOrdered = useHdFirst
+          ? [data.data.hdplay, data.data.play, data.data.wmplay]
+          : [data.data.play, data.data.hdplay, data.data.wmplay];
+        const candidates = rawOrdered.filter(
           (u): u is string =>
             typeof u === 'string' && u.length > 0 && !/\.(?:mp3|m4a|aac|ogg)(?:\?|$)/i.test(u)
         );

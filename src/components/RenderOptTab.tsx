@@ -35,7 +35,6 @@ const GLOBAL_PRESETS = [
 
 export function RenderOptTab({ adminToken, data, onStateUpdate }: RenderOptTabProps) {
   const { config, metrics, bot } = data;
-  const [maxDurationSec, setMaxDurationSec] = useState(config.optimization.maxDurationSec);
   const [targetMaxKb, setTargetMaxKb] = useState(config.optimization.targetMaxKb);
   const [fps, setFps] = useState(config.optimization.fps);
   const [audioBitrateKbps, setAudioBitrateKbps] = useState(config.optimization.audioBitrateKbps);
@@ -110,7 +109,7 @@ export function RenderOptTab({ adminToken, data, onStateUpdate }: RenderOptTabPr
     {
       node: '4. Motor FFmpeg WebP+Opus',
       file: 'stickerEngine.ts',
-      desc: 'Quadrado 512×512 Lanczos fluido + Opus sincronizado com fast-path para imagens.',
+      desc: 'Quadrado 512×512 Lanczos nítido (10s fixos) + Opus sincronizado.',
       metric: config.stats.avgEncodeMs > 0 ? `${config.stats.avgEncodeMs} ms médio` : 'Aguardando',
     },
     {
@@ -192,7 +191,7 @@ export function RenderOptTab({ adminToken, data, onStateUpdate }: RenderOptTabPr
     try {
       const next = await updateBotConfig(adminToken, {
         optimization: {
-          maxDurationSec,
+          maxDurationSec: 10,
           targetMaxKb,
           fps,
           audioBitrateKbps,
@@ -475,16 +474,14 @@ export function RenderOptTab({ adminToken, data, onStateUpdate }: RenderOptTabPr
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-zinc-300 mb-1.5" htmlFor="opt-dur">
-                Duração máxima do vídeo (máx 10s WhatsApp)
+                Duração máxima do vídeo (fixo)
               </label>
               <input
                 id="opt-dur"
-                type="number"
-                min={2}
-                max={10}
-                value={maxDurationSec}
-                onChange={(e) => setMaxDurationSec(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-[#09090B] border border-zinc-800 rounded-lg text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                type="text"
+                readOnly
+                value="10 segundos (fixo)"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-[#09090B] border border-zinc-800 rounded-lg text-zinc-300 focus:outline-none cursor-default"
               />
             </div>
 
