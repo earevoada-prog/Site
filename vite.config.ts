@@ -1,0 +1,107 @@
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import fs from 'fs';
+import JavaScriptObfuscator from 'javascript-obfuscator';
+import path from 'path';
+import {defineConfig} from 'vite';
+
+export default defineConfig(() => {
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      // Obfuscate compiled application chunks in production builds while keeping
+      // editable source files untouched.
+      {
+        name: 'protect-production-bundle',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle(_outputOptions, bundle) {
+          for (const [fileName, item] of Object.entries(bundle)) {
+            if (item.type !== 'chunk' || !fileName.endsWith('.js')) continue;
+            if (fileName.includes('vendor')) continue;
+
+            const result = JavaScriptObfuscator.obfuscate(item.code, {
+              compact: true,
+              controlFlowFlattening: true,
+              controlFlowFlatteningThreshold: 0.35,
+              deadCodeInjection: false,
+              identifierNamesGenerator: 'hexadecimal',
+              legalComments: 'none',
+              numbersToExpressions: true,
+              renameGlobals: false,
+              selfDefending: false,
+              simplify: true,
+              splitStrings: true,
+              splitStringsChunkLength: 8,
+              stringArray: true,
+              stringArrayCallsTransform: true,
+              stringArrayEncoding: ['rc4'],
+              stringArrayRotate: true,
+              stringArrayShuffle: true,
+              stringArrayThreshold: 0.75,
+              transformObjectKeys: true,
+              unicodeEscapeSequence: false,
+            });
+            item.code = result.getObfuscatedCode();
+          }
+        },
+      },
+      // Copies src/assets into dist/ so root-relative URLs like
+      // "/src/assets/images/..." (e.g. generate_image output) still resolve
+      // in production builds. Do not remove.
+      {
+        name: 'copy-unbundled-src-assets',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distAssets = path.resolve(distDir, 'src/assets');
+          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+        },
+      },
+    ],
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, '.'),
+      },
+    },
+    esbuild: {
+      drop: ['console', 'debugger'],
+      legalComments: 'none',
+    },
+    build: {
+      sourcemap: false,
+      minify: 'esbuild',
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (
+              id.includes('node_modules/react') ||
+              id.includes('node_modules/react-dom') ||
+              id.includes('node_modules/lucide-react') ||
+              id.includes('node_modules/motion')
+            ) {
+              return 'vendor';
+            }
+          },
+        },
+      },
+    },
+    server: {
+      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      // Do not modify—file watching is disabled to prevent flickering during agent edits.
+      hmr: process.env.DISABLE_HMR !== 'true',
+      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      fs: {
+        deny: ['.env', '.env.*', '**/server/**', '**/data/**', '**/tmp/**', '**/auth_info*/**', '**/*.map'],
+      },
+    },
+  };
+});
