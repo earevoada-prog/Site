@@ -590,25 +590,24 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
           return { webp, audio };
         };
 
-        const baseFps = Math.min(20, Math.max(8, opts.optimization.fps || 14));
+        const baseFps = Math.min(20, Math.max(8, opts.optimization.fps || 12));
         const pass0Fps =
           clampedDuration > 7
-            ? Math.min(12, baseFps)
-            : clampedDuration > 5
-              ? Math.min(14, baseFps)
-              : baseFps;
-        const initialQuality = clampedDuration > 7 ? 34 : clampedDuration > 5 ? 42 : 52;
+            ? Math.min(10, baseFps)
+            : clampedDuration > 4.5
+              ? Math.min(12, baseFps)
+              : Math.min(14, Math.max(baseFps, 12));
+        const initialQuality = clampedDuration > 7 ? 32 : clampedDuration > 4.5 ? 38 : 48;
         const passes: EncodePass[] = probe.isAnimated
           ? [
-              { fps: pass0Fps, quality: initialQuality, duration: clampedDuration, compressionLevel: 4, innerSize: 512 },
-              { fps: Math.min(12, pass0Fps), quality: 34, duration: clampedDuration, compressionLevel: 4, innerSize: 512 },
-              { fps: 11, quality: 30, duration: Math.min(clampedDuration, 6), compressionLevel: 5, innerSize: 512 },
-              { fps: 10, quality: 28, duration: Math.min(clampedDuration, 5.5), compressionLevel: 5, innerSize: 416 },
-              { fps: 10, quality: 22, duration: Math.min(clampedDuration, 4.5), compressionLevel: 5, innerSize: 384 },
+              { fps: pass0Fps, quality: initialQuality, duration: clampedDuration, compressionLevel: 2, innerSize: 512 },
+              { fps: Math.min(11, pass0Fps), quality: 32, duration: Math.min(clampedDuration, 5.5), compressionLevel: 2, innerSize: 512 },
+              { fps: 10, quality: 28, duration: Math.min(clampedDuration, 5.5), compressionLevel: 3, innerSize: 416 },
+              { fps: 10, quality: 22, duration: Math.min(clampedDuration, 4.5), compressionLevel: 3, innerSize: 384 },
             ]
           : [
-              { fps: null, quality: 84, duration: 0, compressionLevel: 4, innerSize: 512 },
-              { fps: null, quality: 62, duration: 0, compressionLevel: 4, innerSize: 512 },
+              { fps: null, quality: 82, duration: 0, compressionLevel: 2, innerSize: 512 },
+              { fps: null, quality: 60, duration: 0, compressionLevel: 3, innerSize: 512 },
             ];
 
         const firstPass = await encodeWebpPass(passes[0], opts.withAudio);

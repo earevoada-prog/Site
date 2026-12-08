@@ -103,7 +103,7 @@ export const DEFAULT_CONFIG: BotConfig = {
   optimization: {
     maxDurationSec: 6,
     targetMaxKb: 490,
-    fps: 14,
+    fps: 12,
     audioBitrateKbps: 32,
     maxConcurrentJobs: 1,
     maxQueueSize: 15,

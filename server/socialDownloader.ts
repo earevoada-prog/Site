@@ -771,7 +771,7 @@ async function resolveTikTok(
     targetUrl = await expandSocialRedirects(url, 'tiktok', externalSignal);
   }
 
-  const endpoint = `https://www.tikwm.com/api/?url=${encodeURIComponent(targetUrl.toString())}&hd=1`;
+  const endpoint = `https://www.tikwm.com/api/?url=${encodeURIComponent(targetUrl.toString())}`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     throwIfAborted(externalSignal);

@@ -89,7 +89,7 @@ export function PublicHome({
       fetchPublicJob(trackedJobId)
         .then((job) => setTrackedJob(job))
         .catch(() => {});
-    }, 1500);
+    }, 800);
     return () => clearInterval(timer);
   }, [trackedJobId, trackedJob?.status]);
 
