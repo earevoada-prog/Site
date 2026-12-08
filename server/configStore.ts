@@ -101,10 +101,10 @@ export const DEFAULT_CONFIG: BotConfig = {
     activate: ['ativar', 'grupo'],
   },
   optimization: {
-    maxDurationSec: 10,
+    maxDurationSec: 6,
     targetMaxKb: 490,
-    fps: 7,
-    audioBitrateKbps: 24,
+    fps: 14,
+    audioBitrateKbps: 32,
     maxConcurrentJobs: 1,
     maxQueueSize: 15,
     cooldownSec: 3,
@@ -240,20 +240,30 @@ export class ConfigStore {
           ? parsed.commands.activate
           : DEFAULT_CONFIG.commands.activate,
       },
-      optimization: {
-        maxDurationSec: Math.min(
-          10,
-          Math.max(2, Number(rawOpt.maxDurationSec) || DEFAULT_CONFIG.optimization.maxDurationSec)
-        ),
-        targetMaxKb: Math.min(
-          495,
-          Math.max(150, Number(rawOpt.targetMaxKb) || DEFAULT_CONFIG.optimization.targetMaxKb)
-        ),
-        fps: Math.min(20, Math.max(6, Number(rawOpt.fps) || DEFAULT_CONFIG.optimization.fps)),
-        audioBitrateKbps: Math.min(
-          64,
-          Math.max(16, Number(rawOpt.audioBitrateKbps) || DEFAULT_CONFIG.optimization.audioBitrateKbps)
-        ),
+      optimization: (() => {
+        const isLegacyDefault =
+          !parsed.customized ||
+          (Number(rawOpt.fps) === 7 &&
+            Number(rawOpt.maxDurationSec) === 10 &&
+            Number(rawOpt.audioBitrateKbps) === 24);
+        const effDuration = isLegacyDefault
+          ? DEFAULT_CONFIG.optimization.maxDurationSec
+          : Number(rawOpt.maxDurationSec) || DEFAULT_CONFIG.optimization.maxDurationSec;
+        const effFps = isLegacyDefault
+          ? DEFAULT_CONFIG.optimization.fps
+          : Number(rawOpt.fps) || DEFAULT_CONFIG.optimization.fps;
+        const effAudioKbps = isLegacyDefault
+          ? DEFAULT_CONFIG.optimization.audioBitrateKbps
+          : Number(rawOpt.audioBitrateKbps) || DEFAULT_CONFIG.optimization.audioBitrateKbps;
+
+        return {
+          maxDurationSec: Math.min(10, Math.max(2, effDuration)),
+          targetMaxKb: Math.min(
+            495,
+            Math.max(150, Number(rawOpt.targetMaxKb) || DEFAULT_CONFIG.optimization.targetMaxKb)
+          ),
+          fps: Math.min(20, Math.max(6, effFps)),
+          audioBitrateKbps: Math.min(64, Math.max(16, effAudioKbps)),
         maxConcurrentJobs: Math.min(3, Math.max(1, Number(rawOpt.maxConcurrentJobs) || 1)),
         maxQueueSize: Math.min(
           25,
@@ -289,7 +299,8 @@ export class ConfigStore {
           10000,
           Math.max(0, Number(rawOpt.globalMinSendDelayMs ?? DEFAULT_CONFIG.optimization.globalMinSendDelayMs))
         ),
-      },
+        };
+      })(),
       groups,
       stats: {
         totalStickers: Math.max(0, Number(rawStats.totalStickers) || 0),

@@ -110,7 +110,7 @@ export function RenderOptTab({ adminToken, data, onStateUpdate }: RenderOptTabPr
     {
       node: '4. Motor FFmpeg WebP+Opus',
       file: 'stickerEngine.ts',
-      desc: 'Quadrado 512×512 CFR até 10s + Opus sincronizado com fast-path para imagens.',
+      desc: 'Quadrado 512×512 Lanczos fluido + Opus sincronizado com fast-path para imagens.',
       metric: config.stats.avgEncodeMs > 0 ? `${config.stats.avgEncodeMs} ms médio` : 'Aguardando',
     },
     {

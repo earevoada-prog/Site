@@ -313,18 +313,18 @@ function buildSquareFilter(
   preserveAlpha = false,
   innerSize = 512
 ): string {
-  const safeInner = Math.max(256, Math.min(512, Math.round(innerSize / 2) * 2));
-  const padClause =
-    safeInner < 512
-      ? `,pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000`
-      : '';
+  const safeInner = Math.max(320, Math.min(512, Math.round(innerSize / 2) * 2));
 
-  const base =
-    framing === 'contain'
-      ? `scale=${safeInner}:${safeInner}:force_original_aspect_ratio=decrease:flags=fast_bilinear,setsar=1,format=rgba,pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000`
-      : safeInner < 512 || preserveAlpha
-        ? `crop=min(iw\\,ih):min(iw\\,ih),scale=${safeInner}:${safeInner}:flags=fast_bilinear,setsar=1,format=rgba${padClause}`
-        : `crop=min(iw\\,ih):min(iw\\,ih),scale=512:512:flags=fast_bilinear,setsar=1,format=yuv420p`;
+  let base: string;
+  if (framing === 'contain') {
+    base = `scale=${safeInner}:${safeInner}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1,format=rgba,pad=512:512:(512-iw)/2:(512-ih)/2:color=0x00000000`;
+  } else if (safeInner < 512) {
+    const outFmt = preserveAlpha ? 'rgba' : 'yuv420p';
+    base = `crop=min(iw\\,ih):min(iw\\,ih),scale=${safeInner}:${safeInner}:flags=lanczos,scale=512:512:flags=bilinear,setsar=1,format=${outFmt}`;
+  } else {
+    const outFmt = preserveAlpha ? 'rgba' : 'yuv420p';
+    base = `crop=min(iw\\,ih):min(iw\\,ih),scale=512:512:flags=lanczos,setsar=1,format=${outFmt}`;
+  }
 
   return fps ? `fps=${fps},${base}` : base;
 }
@@ -423,7 +423,7 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
       }
 
       const targetMaxBytes = Math.max(80, opts.optimization.targetMaxKb || 490) * 1024;
-      const maxAllowedDuration = Math.min(10, Math.max(2, opts.optimization.maxDurationSec || 10));
+      const maxAllowedDuration = Math.min(10, Math.max(2, opts.optimization.maxDurationSec || 6));
       const clampedDuration = probe.isAnimated
         ? probe.durationSec > 0
           ? Math.min(Math.max(probe.durationSec, 1), maxAllowedDuration)
@@ -434,8 +434,6 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
       const outWebpPath = path.join(TMP_DIR, `stk_${jobId}.webp`);
       const outOggPath = path.join(TMP_DIR, `aud_${jobId}.ogg`);
       const outOggTrimPath = path.join(TMP_DIR, `aud_trim_${jobId}.ogg`);
-      const canFastDecode =
-        probe.isAnimated && ['h264', 'hevc', 'vp8', 'vp9', 'av1', 'mpeg4'].includes(probe.videoCodec);
 
       try {
         const encodeStart = Date.now();
@@ -450,8 +448,7 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
 
         const runFfmpegPass = async (
           pass: EncodePass,
-          extractAudioNow: boolean,
-          useFastDecodeFlags: boolean
+          extractAudioNow: boolean
         ): Promise<void> => {
           throwIfAborted(signal);
           const ffArgs: string[] = [
@@ -465,9 +462,6 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
             '-fflags',
             '+genpts+discardcorrupt',
           ];
-          if (useFastDecodeFlags && canFastDecode) {
-            ffArgs.push('-skip_loop_filter:v', 'all');
-          }
           const needsTrim =
             pass.duration > 0 && (probe.durationSec === 0 || pass.duration < probe.durationSec - 0.08);
           const preInputLimit = probe.durationSec > pass.duration + 0.5 && pass.duration > 0;
@@ -501,7 +495,7 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
               '-loop',
               '0',
               '-preset',
-              'default',
+              'photo',
               '-compression_level',
               String(pass.compressionLevel),
               '-q:v',
@@ -526,7 +520,7 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
               '-frames:v',
               '1',
               '-preset',
-              'default',
+              'photo',
               '-compression_level',
               String(pass.compressionLevel),
               '-q:v',
@@ -578,20 +572,11 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
           extractAudioNow: boolean
         ): Promise<{ webp: Buffer; audio: Buffer | null }> => {
           try {
-            await runFfmpegPass(pass, extractAudioNow, true);
+            await runFfmpegPass(pass, extractAudioNow);
           } catch (err) {
             if (signal?.aborted) throw err;
-            if (!canFastDecode) {
-              console.error('[stickerEngine] Falha no FFmpeg:', (err as { stderr?: string })?.stderr || (err as Error)?.message);
-              throw new Error('Não foi possível converter esse vídeo ou imagem para figurinha.');
-            }
-            try {
-              await runFfmpegPass(pass, extractAudioNow, false);
-            } catch (retryErr) {
-              if (signal?.aborted) throw retryErr;
-              console.error('[stickerEngine] Falha no FFmpeg (retry):', (retryErr as { stderr?: string })?.stderr || (retryErr as Error)?.message);
-              throw new Error('Não foi possível converter esse vídeo ou imagem para figurinha.');
-            }
+            console.error('[stickerEngine] Falha no FFmpeg:', (err as { stderr?: string })?.stderr || (err as Error)?.message);
+            throw new Error('Não foi possível converter esse vídeo ou imagem para figurinha.');
           }
           throwIfAborted(signal);
           const webp = fs.readFileSync(outWebpPath);
@@ -605,25 +590,25 @@ export async function buildSticker(opts: StickerBuildOptions): Promise<StickerBu
           return { webp, audio };
         };
 
-        const baseFps = Math.min(12, Math.max(6, opts.optimization.fps || 7));
+        const baseFps = Math.min(20, Math.max(8, opts.optimization.fps || 14));
         const pass0Fps =
           clampedDuration > 7
-            ? Math.min(5, baseFps)
-            : clampedDuration > 4.5
-              ? Math.min(6, baseFps)
+            ? Math.min(12, baseFps)
+            : clampedDuration > 5
+              ? Math.min(14, baseFps)
               : baseFps;
-        const initialQuality = clampedDuration > 7 ? 24 : clampedDuration > 4.5 ? 28 : 34;
+        const initialQuality = clampedDuration > 7 ? 34 : clampedDuration > 5 ? 42 : 52;
         const passes: EncodePass[] = probe.isAnimated
           ? [
-              { fps: pass0Fps, quality: initialQuality, duration: clampedDuration, compressionLevel: 1, innerSize: 512 },
-              { fps: Math.min(5, pass0Fps), quality: 16, duration: clampedDuration, compressionLevel: 2, innerSize: 512 },
-              { fps: 4, quality: 10, duration: Math.min(clampedDuration, 7), compressionLevel: 3, innerSize: 416 },
-              { fps: 4, quality: 6, duration: Math.min(clampedDuration, 5), compressionLevel: 3, innerSize: 352 },
-              { fps: 3, quality: 4, duration: Math.min(clampedDuration, 4), compressionLevel: 3, innerSize: 288 },
+              { fps: pass0Fps, quality: initialQuality, duration: clampedDuration, compressionLevel: 4, innerSize: 512 },
+              { fps: Math.min(12, pass0Fps), quality: 34, duration: clampedDuration, compressionLevel: 4, innerSize: 512 },
+              { fps: 11, quality: 30, duration: Math.min(clampedDuration, 6), compressionLevel: 5, innerSize: 512 },
+              { fps: 10, quality: 28, duration: Math.min(clampedDuration, 5.5), compressionLevel: 5, innerSize: 416 },
+              { fps: 10, quality: 22, duration: Math.min(clampedDuration, 4.5), compressionLevel: 5, innerSize: 384 },
             ]
           : [
-              { fps: null, quality: 78, duration: 0, compressionLevel: 1, innerSize: 512 },
-              { fps: null, quality: 55, duration: 0, compressionLevel: 3, innerSize: 512 },
+              { fps: null, quality: 84, duration: 0, compressionLevel: 4, innerSize: 512 },
+              { fps: null, quality: 62, duration: 0, compressionLevel: 4, innerSize: 512 },
             ];
 
         const firstPass = await encodeWebpPass(passes[0], opts.withAudio);
